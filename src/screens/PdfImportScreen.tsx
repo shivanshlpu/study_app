@@ -89,7 +89,7 @@ export const PdfImportScreen: React.FC<PdfImportScreenProps> = ({ onNavigate, on
 
   return (
     <div className="pb-24">
-      <PageHeader title="Import PDF Paper" subtitle="Runs 100% offline with bundled pdf.js" onBack={onBack} />
+      <PageHeader title="Import PDF" onBack={onBack} />
 
       <div className="max-w-2xl mx-auto px-4 pt-4 space-y-4">
         {error && (

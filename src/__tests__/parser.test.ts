@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { parseExamText } from '../engine/parser/textParser';
-import { parseAnswerKeyText } from '../engine/parser/keyParser';
+import { matchAnswerKeyToQuestions, parseAnswerKeyText } from '../engine/parser/keyParser';
 
 describe('keyParser', () => {
   it('parses dash, dot, colon, and multi-column keys', () => {
@@ -31,6 +31,67 @@ describe('keyParser', () => {
     expect(res.answers.get(2)).toBe('B');
     expect(res.answers.get(36)).toBe('B');
     expect(res.answers.get(37)).toBe('C');
+  });
+
+  it('parses vertical two-line table keys and arrow formats', () => {
+    const res = parseAnswerKeyText(`
+      ANSWER KEY – उत्तरमाला
+      Q. No.
+      Ans.
+      1
+      B
+      2
+      (C)
+      (3) -> A
+      Q4=>D
+    `);
+    expect(res.answers.get(1)).toBe('B');
+    expect(res.answers.get(2)).toBe('C');
+    expect(res.answers.get(3)).toBe('A');
+    expect(res.answers.get(4)).toBe('D');
+  });
+
+  it('matches answer key to existing unanswered questions while protecting already answered ones by default', () => {
+    const parsed = parseExamText(`
+1. First?
+A) One
+B) Two
+Answer: A
+
+2. Second?
+A) Alpha
+B) Beta
+C) Gamma
+
+3. Third?
+A) Red
+B) Green
+`);
+    expect(parsed.summary.missingAnswerCount).toBe(2);
+
+    const safeMatch = matchAnswerKeyToQuestions(
+      parsed.questions,
+      '1-B, 2-C, 3-A, 99-D',
+      { overwriteExisting: false }
+    );
+    expect(safeMatch.filledNewCount).toBe(2);
+    expect(safeMatch.updatedCount).toBe(0);
+    expect(safeMatch.keptExistingCount).toBe(1);
+    expect(safeMatch.unmatchedKeyNumbers).toEqual([99]);
+    expect(safeMatch.updates.map((u) => [u.questionNumber, u.correctOptionId])).toEqual([
+      [2, 'C'],
+      [3, 'A'],
+    ]);
+
+    const overwriteMatch = matchAnswerKeyToQuestions(
+      parsed.questions,
+      '1-B, 2-E, 3-A',
+      { overwriteExisting: true }
+    );
+    expect(overwriteMatch.updatedCount).toBe(1);
+    expect(overwriteMatch.filledNewCount).toBe(1);
+    expect(overwriteMatch.invalidOptionCount).toBe(1);
+    expect(overwriteMatch.remainingMissingCount).toBe(1);
   });
 });
 

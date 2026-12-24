@@ -369,6 +369,27 @@ export class ExamRepository {
         question.examId,
       ]);
     });
+    await this.driver.flush();
+  }
+
+  async applyCorrectAnswers(
+    examId: string,
+    updates: Array<{ questionId: string; correctOptionId: string }>
+  ): Promise<void> {
+    if (updates.length === 0) return;
+    const now = Date.now();
+    await this.driver.transaction(async () => {
+      for (const item of updates) {
+        await this.driver.run(
+          `UPDATE questions
+           SET correct_option_id = ?, updated_at = ?
+           WHERE id = ? AND exam_id = ?`,
+          [item.correctOptionId, now, item.questionId, examId]
+        );
+      }
+      await this.driver.run(`UPDATE exams SET updated_at = ? WHERE id = ?`, [now, examId]);
+    });
+    await this.driver.flush();
   }
 
   async deleteQuestion(questionId: string, examId: string): Promise<void> {

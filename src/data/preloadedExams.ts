@@ -17,12 +17,25 @@ import {
   bank16,
   bank17,
   bank18,
+  bank19,
+  bank20,
+  bank21,
+  bank22,
+  bank23,
+  bank24,
+  bank25,
+  bank26,
+  bank27,
+  bank28,
+  bank29,
+  bank30,
 } from './bundledQuestionBanks';
 
 export interface PreloadedExamDef {
   id: string;
   title: string;
   subject: 'Biology' | 'Chemistry' | 'History' | 'English';
+  chapterTopic: string;
   languageTag: 'bilingual' | 'hi' | 'hinglish' | 'en';
   description: string;
   sourceFilename: string;
@@ -38,6 +51,7 @@ export const PRELOADED_EXAMS: PreloadedExamDef[] = [
     id: 'lib_01_ecosystem_mock_1',
     title: 'Class 12 Biology: Ecosystem (Mock Test 1)',
     subject: 'Biology',
+    chapterTopic: 'Ecosystem',
     languageTag: 'bilingual',
     description:
       '50 NCERT-aligned bilingual MCQs on ecosystem structure, pond ecosystem, productivity, decomposition, and pyramids.',
@@ -52,6 +66,7 @@ export const PRELOADED_EXAMS: PreloadedExamDef[] = [
     id: 'lib_02_ecosystem_mock_2',
     title: 'Class 12 Biology: Ecosystem (Mock Test 2)',
     subject: 'Biology',
+    chapterTopic: 'Ecosystem',
     languageTag: 'bilingual',
     description:
       '50 bilingual NCERT practice questions with complete answer key covering trophic levels, detritus food chain, and ecological efficiency.',
@@ -66,6 +81,7 @@ export const PRELOADED_EXAMS: PreloadedExamDef[] = [
     id: 'lib_03_ecosystem_complete',
     title: 'Class 12 Biology: Ecosystem Complete Bank (100 Qs)',
     subject: 'Biology',
+    chapterTopic: 'Ecosystem',
     languageTag: 'bilingual',
     description:
       '100-question bilingual mastery bank combining Part 1 and Part 2 of NCERT Ecosystem with energy flow, pyramids, and nutrient cycling.',
@@ -80,6 +96,7 @@ export const PRELOADED_EXAMS: PreloadedExamDef[] = [
     id: 'lib_04_inheritance_variation',
     title: 'Principles of Inheritance & Variation (80 Qs)',
     subject: 'Biology',
+    chapterTopic: 'Genetics & Inheritance',
     languageTag: 'bilingual',
     description:
       '80 bilingual MCQs on Mendelian genetics, linkage, sex determination, pedigree logic, and genetic disorders.',
@@ -94,6 +111,7 @@ export const PRELOADED_EXAMS: PreloadedExamDef[] = [
     id: 'lib_05_genetics_sajal',
     title: 'Genetics NCERT Concept Bank (80 Qs)',
     subject: 'Biology',
+    chapterTopic: 'Genetics & Inheritance',
     languageTag: 'bilingual',
     description:
       '80 bilingual questions spanning Mendelian crosses, chromosomal inheritance, and lac operon regulation.',
@@ -105,9 +123,25 @@ export const PRELOADED_EXAMS: PreloadedExamDef[] = [
     rawMarkdown: bank05,
   },
   {
+    id: 'lib_20_genetics_ncert_bilingual',
+    title: 'Genetics: Principles of Inheritance & Variation NCERT (50 Qs)',
+    subject: 'Biology',
+    chapterTopic: 'Genetics & Inheritance',
+    languageTag: 'bilingual',
+    description:
+      '50 bilingual NCERT Class 12 Genetics MCQs with verified answer key and explanations covering Mendel laws, blood groups, and genetic disorders.',
+    sourceFilename: '20_biology_genetics_ncert_50mcq.md',
+    defaultMarkingCorrect: 1,
+    defaultMarkingWrong: 0.25,
+    defaultTimeLimitSec: 45 * 60,
+    defaultTopic: 'Principles of Inheritance and Variation',
+    rawMarkdown: bank20,
+  },
+  {
     id: 'lib_06_molecular_inheritance',
     title: 'Molecular Basis of Inheritance (100 Qs)',
     subject: 'Biology',
+    chapterTopic: 'Molecular Basis of Inheritance',
     languageTag: 'bilingual',
     description:
       '100 bilingual MCQs on DNA structure, replication experiments, transcription, genetic code, Human Genome Project, and DNA fingerprinting.',
@@ -119,9 +153,40 @@ export const PRELOADED_EXAMS: PreloadedExamDef[] = [
     rawMarkdown: bank06,
   },
   {
+    id: 'lib_28_molecular_basis_bilingual',
+    title: 'Molecular Basis of Inheritance — NEET Practice Set (60 Qs)',
+    subject: 'Biology',
+    chapterTopic: 'Molecular Basis of Inheritance',
+    languageTag: 'bilingual',
+    description:
+      '60 NCERT bilingual MCQs with explanations spanning DNA double helix, nucleosome, replication, genetic code, lac operon, PCR, and HGP.',
+    sourceFilename: '28_biology_molecular_basis_inheritance_60mcq.md',
+    defaultMarkingCorrect: 4,
+    defaultMarkingWrong: 1,
+    defaultTimeLimitSec: 50 * 60,
+    defaultTopic: 'Molecular Basis of Inheritance',
+    rawMarkdown: bank28,
+  },
+  {
+    id: 'lib_29_molecular_basis_competitive',
+    title: 'Molecular Basis of Inheritance — Competitive PYQs (41 Qs)',
+    subject: 'Biology',
+    chapterTopic: 'Molecular Basis of Inheritance',
+    languageTag: 'bilingual',
+    description:
+      '41 bilingual competitive & NEET PYQ questions covering Miescher, Hershey-Chase, Okazaki fragments, TATA box, operon, and Z-DNA.',
+    sourceFilename: '29_biology_molecular_basis_competitive_41mcq.md',
+    defaultMarkingCorrect: 4,
+    defaultMarkingWrong: 1,
+    defaultTimeLimitSec: 40 * 60,
+    defaultTopic: 'Molecular Basis of Inheritance',
+    rawMarkdown: bank29,
+  },
+  {
     id: 'lib_07_human_health_disease',
     title: 'Human Health & Disease — NEET Bank (51 Qs)',
     subject: 'Biology',
+    chapterTopic: 'Human Health & Diseases',
     languageTag: 'bilingual',
     description:
       '51 bilingual MCQs on innate and acquired immunity, antibodies, vaccination, infectious pathogens, cancer, and allergy.',
@@ -133,9 +198,40 @@ export const PRELOADED_EXAMS: PreloadedExamDef[] = [
     rawMarkdown: bank07,
   },
   {
+    id: 'lib_17_human_health_diseases_ncert',
+    title: 'NCERT Class 12 Biology: Human Health & Diseases (40 Qs)',
+    subject: 'Biology',
+    chapterTopic: 'Human Health & Diseases',
+    languageTag: 'bilingual',
+    description:
+      '40 NCERT bilingual mock questions with explanations covering pathogens, immunity barriers, antibodies, AIDS, cancer, and drug/alcohol abuse.',
+    sourceFilename: '17_biology_human_health_diseases_ncert_40mcq.md',
+    defaultMarkingCorrect: 1,
+    defaultMarkingWrong: 0.25,
+    defaultTimeLimitSec: 60 * 60,
+    defaultTopic: 'Human Health and Diseases',
+    rawMarkdown: bank17,
+  },
+  {
+    id: 'lib_21_solutions_ncert',
+    title: 'Chemistry: विलयन / Solutions — NCERT बैंक (100 प्रश्न)',
+    subject: 'Chemistry',
+    chapterTopic: 'Solutions (विलयन)',
+    languageTag: 'hi',
+    description:
+      '100 Hindi NCERT line-based MCQs covering concentration terms, Henry law, Raoult law, azeotropes, colligative properties, and van\'t Hoff factor.',
+    sourceFilename: '21_chemistry_solutions_ncert_100mcq.md',
+    defaultMarkingCorrect: 4,
+    defaultMarkingWrong: 1,
+    defaultTimeLimitSec: 75 * 60,
+    defaultTopic: 'विलयन (Solutions)',
+    rawMarkdown: bank21,
+  },
+  {
     id: 'lib_08_df_block_set1',
     title: 'Chemistry: d- एवं f-ब्लॉक तत्व — सेट 1 (100 प्रश्न)',
     subject: 'Chemistry',
+    chapterTopic: 'd- & f-Block Elements',
     languageTag: 'hi',
     description:
       'Hindi medium 100-MCQ test on transition series, magnetic moments, K2Cr2O7, KMnO4, and lanthanoid-actinoid trends.',
@@ -150,6 +246,7 @@ export const PRELOADED_EXAMS: PreloadedExamDef[] = [
     id: 'lib_09_df_block_set2',
     title: 'Chemistry: D और F ब्लॉक के तत्व — सेट 2 (100 प्रश्न)',
     subject: 'Chemistry',
+    chapterTopic: 'd- & f-Block Elements',
     languageTag: 'hi',
     description:
       '100 Hindi MCQs on electronic configuration, oxidation states, alloys, catalytic behavior, chromates, and actinoid chemistry.',
@@ -162,8 +259,9 @@ export const PRELOADED_EXAMS: PreloadedExamDef[] = [
   },
   {
     id: 'lib_10_df_block_yash_sir',
-    title: 'Chemistry: D एवं F ब्लॉक (व्याख्या सहित 100 प्रश्न)',
+    title: 'Chemistry: D एवं F ब्लॉक — व्याख्या सहित (100 प्रश्न)',
     subject: 'Chemistry',
+    chapterTopic: 'd- & f-Block Elements',
     languageTag: 'hi',
     description:
       '100 Hindi NCERT questions with concise solutions covering unpaired electrons, electrode potentials, KMnO4 reactions, and lanthanoid contraction.',
@@ -178,9 +276,10 @@ export const PRELOADED_EXAMS: PreloadedExamDef[] = [
     id: 'lib_11_d_block_worksheet',
     title: 'Chemistry: d-Block Colour & Magnetic Worksheet (50 Qs)',
     subject: 'Chemistry',
-    languageTag: 'hinglish',
+    chapterTopic: 'd- & f-Block Elements',
+    languageTag: 'bilingual',
     description:
-      '50 quick-revision Hinglish MCQs focused on d-d transitions, paramagnetism, magnetic moment values, and oxidation numbers.',
+      '50 bilingual MCQs with explanations focused on d-d transitions, paramagnetism, magnetic moment values, and oxidation numbers.',
     sourceFilename: '11_chemistry_d_block_worksheet_50mcq.md',
     defaultMarkingCorrect: 1,
     defaultMarkingWrong: 0.25,
@@ -189,9 +288,40 @@ export const PRELOADED_EXAMS: PreloadedExamDef[] = [
     rawMarkdown: bank11,
   },
   {
-    id: 'lib_12_coordination_isomerism',
-    title: 'Chemistry: समन्वय यौगिकों में समावयवता (30 प्रश्न)',
+    id: 'lib_25_df_block_set3',
+    title: 'Chemistry: D एवं F ब्लॉक के तत्व — अभ्यास सेट (50 प्रश्न)',
     subject: 'Chemistry',
+    chapterTopic: 'd- & f-Block Elements',
+    languageTag: 'hi',
+    description:
+      '50 Hindi MCQs with explanations on Cr/Cu configurations, d-d colour, unpaired electrons, KMnO4/K2Cr2O7, lanthanoid contraction, and actinoids.',
+    sourceFilename: '25_chemistry_d_f_block_50mcq.md',
+    defaultMarkingCorrect: 1,
+    defaultMarkingWrong: 0.25,
+    defaultTimeLimitSec: 60 * 60,
+    defaultTopic: 'd-ब्लॉक एवं संक्रमण गुण (d-Block Properties)',
+    rawMarkdown: bank25,
+  },
+  {
+    id: 'lib_24_coordination_compounds',
+    title: 'Chemistry: समन्वय यौगिक / Coordination Compounds (100 प्रश्न)',
+    subject: 'Chemistry',
+    chapterTopic: 'Coordination Compounds',
+    languageTag: 'hi',
+    description:
+      '100 Hindi MCQs with detailed explanations covering ligands, denticity, IUPAC nomenclature, oxidation states, EAN rule, VBT, CFT, and Werner theory.',
+    sourceFilename: '24_chemistry_coordination_compounds_100mcq.md',
+    defaultMarkingCorrect: 1,
+    defaultMarkingWrong: 0.25,
+    defaultTimeLimitSec: 75 * 60,
+    defaultTopic: 'समन्वय यौगिक (Coordination Compounds)',
+    rawMarkdown: bank24,
+  },
+  {
+    id: 'lib_12_coordination_isomerism',
+    title: 'Chemistry: समन्वय यौगिकों में समावयवता — सेट 1 (30 प्रश्न)',
+    subject: 'Chemistry',
+    chapterTopic: 'Coordination Compounds',
     languageTag: 'hi',
     description:
       '30 NEET-level Hindi MCQs on structural, geometrical, and optical isomerism in coordination complexes.',
@@ -203,23 +333,70 @@ export const PRELOADED_EXAMS: PreloadedExamDef[] = [
     rawMarkdown: bank12,
   },
   {
-    id: 'lib_13_inductive_electromeric',
-    title: 'Chemistry: प्रेरणिक एवं इलेक्ट्रोमेरिक प्रभाव (10 प्रश्न)',
+    id: 'lib_27_coordination_isomerism_neet',
+    title: 'Chemistry: Isomerism in Coordination Compounds — सेट 2 (20 Qs)',
     subject: 'Chemistry',
-    languageTag: 'hi',
+    chapterTopic: 'Coordination Compounds',
+    languageTag: 'bilingual',
     description:
-      '10 conceptual Organic Chemistry MCQs in Hindi with step-by-step explanations on inductive, electromeric, and acid-base strength trends.',
-    sourceFilename: '13_chemistry_inductive_electromeric_10mcq.md',
+      '20 bilingual MCQs with explanations on ionisation, linkage, hydrate, and coordination isomerism with ambidentate ligands like NO2- and SCN-.',
+    sourceFilename: '27_chemistry_coordination_isomerism_20mcq.md',
     defaultMarkingCorrect: 4,
     defaultMarkingWrong: 1,
-    defaultTimeLimitSec: 15 * 60,
-    defaultTopic: 'प्रेरणिक एवं इलेक्ट्रोमेरिक प्रभाव',
-    rawMarkdown: bank13,
+    defaultTimeLimitSec: 20 * 60,
+    defaultTopic: 'समन्वय यौगिकों में समावयवता',
+    rawMarkdown: bank27,
+  },
+  {
+    id: 'lib_26_haloalkanes_haloarenes_set1',
+    title: 'Chemistry: हैलोऐल्केन एवं हैलोऐरीन — सेट 1 (50 प्रश्न)',
+    subject: 'Chemistry',
+    chapterTopic: 'Haloalkanes & Haloarenes',
+    languageTag: 'hi',
+    description:
+      '50 Hindi MCQs with explanations covering Wurtz, Finkelstein, Swarts, SN1/SN2, haloarene reactivity, DDT, and BHC.',
+    sourceFilename: '26_chemistry_haloalkanes_haloarenes_50mcq.md',
+    defaultMarkingCorrect: 1,
+    defaultMarkingWrong: 0.25,
+    defaultTimeLimitSec: 60 * 60,
+    defaultTopic: 'हैलोऐल्केन एवं हैलोऐरीन (Haloalkanes & Haloarenes)',
+    rawMarkdown: bank26,
+  },
+  {
+    id: 'lib_30_haloalkanes_haloarenes_set2',
+    title: 'Chemistry: हैलोएल्केन एवं हैलोएरीन — अभ्यास सेट 2 (49 प्रश्न)',
+    subject: 'Chemistry',
+    chapterTopic: 'Haloalkanes & Haloarenes',
+    languageTag: 'hi',
+    description:
+      '49 Hindi objective questions covering bond polarity, Sandmeyer/Gattermann, Williamson, Dow process, chloroform, Freon-12, and CCl4.',
+    sourceFilename: '30_chemistry_haloalkanes_haloarenes_set2_49mcq.md',
+    defaultMarkingCorrect: 1,
+    defaultMarkingWrong: 0.25,
+    defaultTimeLimitSec: 45 * 60,
+    defaultTopic: 'हैलोएल्केन एवं हैलोएरीन (Haloalkanes & Haloarenes)',
+    rawMarkdown: bank30,
+  },
+  {
+    id: 'lib_19_alcohols_phenols_ethers',
+    title: 'Chemistry: ऐल्कोहॉल, फीनॉल एवं ईथर (100 प्रश्न)',
+    subject: 'Chemistry',
+    chapterTopic: 'Alcohols, Phenols & Ethers',
+    languageTag: 'hi',
+    description:
+      '100 Hindi NCERT + Nursing MCQs with solutions across Alcohols (1-35), Phenols (36-70), and Ethers (71-100) including Lucas, Reimer-Tiemann, and Williamson.',
+    sourceFilename: '19_chemistry_alcohols_phenols_ethers_100mcq.md',
+    defaultMarkingCorrect: 4,
+    defaultMarkingWrong: 1,
+    defaultTimeLimitSec: 75 * 60,
+    defaultTopic: 'ऐल्कोहॉल, फीनॉल एवं ईथर',
+    rawMarkdown: bank19,
   },
   {
     id: 'lib_14_aldehydes_ketones_acids',
     title: 'Chemistry: ऐल्डिहाइड, कीटोन एवं कार्बोक्सिलिक अम्ल (100 प्रश्न)',
     subject: 'Chemistry',
+    chapterTopic: 'Aldehydes, Ketones & Acids',
     languageTag: 'hi',
     description:
       '100 NCERT Hindi MCQs with explanations covering named reactions, nucleophilic additions, aldol, Cannizzaro, and carboxylic acid reactivity.',
@@ -234,6 +411,7 @@ export const PRELOADED_EXAMS: PreloadedExamDef[] = [
     id: 'lib_15_amines_ncert',
     title: 'Chemistry: ऐमीन (Amines) — 100 NCERT प्रश्न',
     subject: 'Chemistry',
+    chapterTopic: 'Amines',
     languageTag: 'hi',
     description:
       '100 NCERT Hindi MCQs with explanations covering amine classification, basicity order in gas/aqueous phase, Hinsberg test, and diazonium salts.',
@@ -245,37 +423,55 @@ export const PRELOADED_EXAMS: PreloadedExamDef[] = [
     rawMarkdown: bank15,
   },
   {
-    id: 'lib_16_history_modern_india',
-    title: 'आधुनिक भारतीय इतिहास — महत्वपूर्ण प्रश्न (70 प्रश्न)',
-    subject: 'History',
+    id: 'lib_23_biomolecules_nursing',
+    title: 'Chemistry: जैव-अणु / Biomolecules (100 प्रश्न)',
+    subject: 'Chemistry',
+    chapterTopic: 'Biomolecules',
     languageTag: 'hi',
     description:
-      '70 Hindi MCQs with factual explanations spanning European trading companies, 1857 Revolt, socio-religious reforms, and Indian National Movement.',
-    sourceFilename: '16_history_modern_india_70mcq.md',
-    defaultMarkingCorrect: 1,
-    defaultMarkingWrong: 0.25,
-    defaultTimeLimitSec: 50 * 60,
-    defaultTopic: 'आधुनिक भारतीय इतिहास',
-    rawMarkdown: bank16,
+      '100 Hindi NCERT MCQs with answers and explanations spanning carbohydrates, proteins, nucleic acids, vitamins, hormones, and enzymes.',
+    sourceFilename: '23_chemistry_biomolecules_100mcq.md',
+    defaultMarkingCorrect: 4,
+    defaultMarkingWrong: 1,
+    defaultTimeLimitSec: 75 * 60,
+    defaultTopic: 'जैव-अणु (Biomolecules)',
+    rawMarkdown: bank23,
   },
   {
-    id: 'lib_17_human_health_diseases_ncert',
-    title: 'NCERT Class 12 Biology: Human Health & Diseases (40 Qs)',
-    subject: 'Biology',
-    languageTag: 'en',
+    id: 'lib_22_polymers_nursing',
+    title: 'Chemistry: बहुलक / Polymers (100 प्रश्न)',
+    subject: 'Chemistry',
+    chapterTopic: 'Polymers',
+    languageTag: 'hi',
     description:
-      '40 NCERT mock questions covering pathogens, immunity barriers, antibodies, AIDS, cancer, and drug/alcohol abuse.',
-    sourceFilename: '17_biology_human_health_diseases_ncert_40mcq.md',
-    defaultMarkingCorrect: 1,
-    defaultMarkingWrong: 0.25,
-    defaultTimeLimitSec: 60 * 60,
-    defaultTopic: 'Human Health and Diseases',
-    rawMarkdown: bank17,
+      '100 Hindi Nursing & NEET MCQs with explanations covering polymer classification, monomers, rubbers, biopolymers, and medical biomaterials.',
+    sourceFilename: '22_chemistry_polymers_100mcq.md',
+    defaultMarkingCorrect: 4,
+    defaultMarkingWrong: 1,
+    defaultTimeLimitSec: 75 * 60,
+    defaultTopic: 'बहुलक (Polymers)',
+    rawMarkdown: bank22,
+  },
+  {
+    id: 'lib_13_inductive_electromeric',
+    title: 'Chemistry: प्रेरणिक एवं इलेक्ट्रोमेरिक प्रभाव (10 प्रश्न)',
+    subject: 'Chemistry',
+    chapterTopic: 'GOC (Electronic Effects)',
+    languageTag: 'hi',
+    description:
+      '10 conceptual Organic Chemistry MCQs in Hindi with step-by-step explanations on inductive, electromeric, and acid-base strength trends.',
+    sourceFilename: '13_chemistry_inductive_electromeric_10mcq.md',
+    defaultMarkingCorrect: 4,
+    defaultMarkingWrong: 1,
+    defaultTimeLimitSec: 15 * 60,
+    defaultTopic: 'प्रेरणिक एवं इलेक्ट्रोमेरिक प्रभाव',
+    rawMarkdown: bank13,
   },
   {
     id: 'lib_18_english_degrees_of_comparison',
     title: 'English Grammar: Degrees of Comparison (40 Qs)',
     subject: 'English',
+    chapterTopic: 'Degrees of Comparison',
     languageTag: 'en',
     description:
       '40 grammar transformation MCQs across Positive <-> Comparative, Comparative <-> Superlative, and Positive <-> Superlative rules.',
@@ -286,4 +482,27 @@ export const PRELOADED_EXAMS: PreloadedExamDef[] = [
     defaultTopic: 'Degrees of Comparison',
     rawMarkdown: bank18,
   },
+  {
+    id: 'lib_16_history_modern_india',
+    title: 'आधुनिक भारतीय इतिहास — महत्वपूर्ण प्रश्न (70 प्रश्न)',
+    subject: 'History',
+    chapterTopic: 'Modern Indian History',
+    languageTag: 'hi',
+    description:
+      '70 Hindi MCQs with factual explanations spanning European trading companies, 1857 Revolt, socio-religious reforms, and Indian National Movement.',
+    sourceFilename: '16_history_modern_india_70mcq.md',
+    defaultMarkingCorrect: 1,
+    defaultMarkingWrong: 0.25,
+    defaultTimeLimitSec: 50 * 60,
+    defaultTopic: 'आधुनिक भारतीय इतिहास',
+    rawMarkdown: bank16,
+  },
 ];
+
+const CHAPTER_BY_EXAM_ID = new Map<string, string>(
+  PRELOADED_EXAMS.map((e) => [e.id, e.chapterTopic])
+);
+
+export function getExamChapterTopic(examId: string, fallbackTopics: string[]): string {
+  return CHAPTER_BY_EXAM_ID.get(examId) ?? fallbackTopics[0] ?? 'General';
+}

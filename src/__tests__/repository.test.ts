@@ -3,6 +3,7 @@ import { SqlJsMemoryDriver } from '../db/nodeSqlJsDriver';
 import { runMigrations } from '../db/migrations';
 import { createRepositories, type AppDatabase } from '../db/database';
 import { parseExamText } from '../engine/parser/textParser';
+import { matchAnswerKeyToQuestions } from '../engine/parser/keyParser';
 import { buildWrongAndSkippedQuestions, selectQuestionsByTopics } from '../engine/testGenerator';
 
 describe('SQLite repositories, snapshots, crash recovery, and backups', () => {
@@ -236,5 +237,50 @@ Topic: Biology
 
     const afterRestoreDash = await db.dashboard.getDashboardSummary();
     expect(afterRestoreDash.totalCompletedAttempts).toBe(1);
+  });
+
+  it('saves questions without answers first and applies a matching answer key later in SQLite', async () => {
+    const questionsOnly = parseExamText(`
+1. SI unit of Force?
+A) Joule
+B) Newton
+C) Watt
+D) Pascal
+
+2. Chemical symbol of Sodium?
+A) S
+B) Na
+C) So
+D) K
+`);
+    expect(questionsOnly.summary.missingAnswerCount).toBe(2);
+
+    const examId = await db.exams.saveImportedExam({
+      title: 'Delayed Key Paper',
+      sourceType: 'paste',
+      draftQuestions: questionsOnly.questions,
+    });
+
+    const summariesBefore = await db.exams.listExamSummaries();
+    expect(summariesBefore[0].incompleteCount).toBe(2);
+
+    const savedBefore = await db.exams.getExamWithDetails(examId);
+    const match = matchAnswerKeyToQuestions(savedBefore!.questions, '1-B\n2-B');
+    expect(match.updates).toHaveLength(2);
+
+    await db.exams.applyCorrectAnswers(
+      examId,
+      match.updates.map((u) => ({
+        questionId: u.questionKey,
+        correctOptionId: u.correctOptionId,
+      }))
+    );
+
+    const summariesAfter = await db.exams.listExamSummaries();
+    expect(summariesAfter[0].incompleteCount).toBe(0);
+
+    const savedAfter = await db.exams.getExamWithDetails(examId);
+    expect(savedAfter!.questions[0].correctOptionId).toBe('B');
+    expect(savedAfter!.questions[1].correctOptionId).toBe('B');
   });
 });

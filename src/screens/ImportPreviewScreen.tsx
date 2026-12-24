@@ -4,6 +4,7 @@ import {
   CheckCircle2,
   Crop,
   Image as ImageIcon,
+  KeyRound,
   Plus,
   Save,
   Tag,
@@ -15,6 +16,7 @@ import type { ParsedDraftQuestion, SourceType } from '../types/domain';
 import { PageHeader } from '../components/layout/PageHeader';
 import { validateDraftQuestions } from '../engine/parser/textParser';
 import { PdfCropModal } from '../components/import/PdfCropModal';
+import { AnswerKeyModal } from '../components/import/AnswerKeyModal';
 import { detectPaperLanguageTag } from '../utils/bilingual';
 
 interface ImportPreviewScreenProps {
@@ -52,6 +54,7 @@ export const ImportPreviewScreen: React.FC<ImportPreviewScreenProps> = ({
   const [bulkTopic, setBulkTopic] = useState('');
   const [bulkSection, setBulkSection] = useState('');
   const [cropTargetId, setCropTargetId] = useState<string | null>(null);
+  const [showKeyModal, setShowKeyModal] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -214,21 +217,41 @@ export const ImportPreviewScreen: React.FC<ImportPreviewScreenProps> = ({
 
         {/* Summary banner */}
         {stats.issueCards > 0 ? (
-          <div className="rounded-2xl border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/40 p-3.5 space-y-1 text-xs">
-            <p className="font-bold text-sm flex items-center gap-1.5 text-amber-800 dark:text-amber-200">
-              <AlertTriangle className="w-4 h-4" />
-              Review Flagged Questions Before Testing
-            </p>
+          <div className="rounded-2xl border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/40 p-3.5 space-y-2 text-xs">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="font-bold text-sm flex items-center gap-1.5 text-amber-800 dark:text-amber-200">
+                <AlertTriangle className="w-4 h-4" />
+                Review Flagged Questions Before Testing
+              </p>
+              <button
+                type="button"
+                onClick={() => setShowKeyModal(true)}
+                className="min-h-9 px-3 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-semibold text-xs inline-flex items-center gap-1.5"
+              >
+                <KeyRound className="w-3.5 h-3.5" />
+                {stats.missingAns > 0 ? 'Match Answer Key' : 'Update Key'}
+              </button>
+            </div>
             <p className="text-[var(--text-secondary)]">
               Missing answers: <strong>{stats.missingAns}</strong> • Malformed options:{' '}
               <strong>{stats.malformed}</strong> • Duplicates: <strong>{stats.duplicates}</strong>
-              . Missing answers are never guessed.
+              . You can save questions now and match the Answer Key later anytime!
             </p>
           </div>
         ) : (
-          <div className="rounded-2xl border border-emerald-300 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/40 p-3.5 flex items-center gap-2 text-xs text-emerald-800 dark:text-emerald-200 font-semibold">
-            <CheckCircle2 className="w-4 h-4 shrink-0" />
-            All {drafts.length} questions look complete and ready to save!
+          <div className="rounded-2xl border border-emerald-300 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/40 p-3.5 flex flex-wrap items-center justify-between gap-2 text-xs text-emerald-800 dark:text-emerald-200 font-semibold">
+            <span className="inline-flex items-center gap-2">
+              <CheckCircle2 className="w-4 h-4 shrink-0" />
+              All {drafts.length} questions look complete and ready to save!
+            </span>
+            <button
+              type="button"
+              onClick={() => setShowKeyModal(true)}
+              className="min-h-9 px-3 rounded-xl border border-emerald-500/40 bg-white/70 dark:bg-slate-900/40 text-xs font-semibold inline-flex items-center gap-1.5"
+            >
+              <KeyRound className="w-3.5 h-3.5" />
+              Update Answer Key
+            </button>
           </div>
         )}
 
@@ -505,6 +528,22 @@ export const ImportPreviewScreen: React.FC<ImportPreviewScreenProps> = ({
           onClose={() => setCropTargetId(null)}
         />
       )}
+
+      <AnswerKeyModal
+        open={showKeyModal}
+        examTitle={title || 'Imported Questions'}
+        questions={drafts}
+        onApply={(updates) => {
+          const updateMap = new Map(updates.map((u) => [u.questionKey, u.correctOptionId]));
+          updateDrafts((prev) =>
+            prev.map((q) => {
+              const nextAns = updateMap.get(q.tempId);
+              return nextAns ? { ...q, correctOptionId: nextAns } : q;
+            })
+          );
+        }}
+        onClose={() => setShowKeyModal(false)}
+      />
     </div>
   );
 };

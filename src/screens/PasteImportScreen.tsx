@@ -80,7 +80,6 @@ export const PasteImportScreen: React.FC<PasteImportScreenProps> = ({
     <div className="pb-24">
       <PageHeader
         title="Paste Questions"
-        subtitle="Deterministic offline parser"
         onBack={onBack}
         rightSlot={
           <button
@@ -172,7 +171,7 @@ export const PasteImportScreen: React.FC<PasteImportScreenProps> = ({
           >
             {showSeparateKey
               ? '− Hide separate Answer Key box'
-              : '+ Paste a separate Answer Key (e.g. 1-B, 2-D)'}
+              : '+ Optional: Paste a separate Answer Key (or save questions first & add keys later)'}
           </button>
 
           {showSeparateKey && (

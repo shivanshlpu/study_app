@@ -28,29 +28,24 @@ const TABS: Array<{
 
 export const DesktopNav: React.FC<BottomNavProps> = ({ activeTab, onSelectTab }) => {
   return (
-    <header className="hidden md:block sticky top-0 z-30 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)]/92 backdrop-blur-md">
-      <div className="max-w-5xl mx-auto px-6 h-16 flex items-center justify-between gap-4">
+    <header className="hidden md:block sticky top-0 z-30 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)]/95 backdrop-blur-md">
+      <div className="max-w-5xl mx-auto px-6 h-14 flex items-center justify-between gap-4">
         <button
           type="button"
           onClick={() => onSelectTab('home')}
-          className="flex items-center gap-2.5 text-left"
+          className="flex items-center gap-2.5 text-left shrink-0 rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
         >
           <img
             src={appIconPng}
-            alt="Revision Note icon"
-            className="w-9 h-9 rounded-xl object-cover shadow-xs border border-[var(--border-subtle)]"
+            alt="Revision Note"
+            className="w-8 h-8 rounded-lg object-cover border border-[var(--border-subtle)] shrink-0"
           />
-          <div>
-            <span className="font-editorial font-bold text-lg tracking-tight block leading-none">
-              Revision Note
-            </span>
-            <span className="text-[11px] text-[var(--text-secondary)]">
-              Offline Study Notes &amp; Practice Tests
-            </span>
-          </div>
+          <span className="font-editorial font-bold text-base tracking-tight whitespace-nowrap text-[var(--text-primary)]">
+            Revision Note
+          </span>
         </button>
 
-        <nav aria-label="Desktop Navigation" className="flex items-center gap-1">
+        <nav aria-label="Desktop Navigation" className="flex items-center gap-1 shrink-0">
           {TABS.map((tab) => {
             const Icon = tab.icon;
             const active = activeTab === tab.id;
@@ -60,13 +55,13 @@ export const DesktopNav: React.FC<BottomNavProps> = ({ activeTab, onSelectTab })
                 type="button"
                 onClick={() => onSelectTab(tab.id)}
                 aria-current={active ? 'page' : undefined}
-                className={`min-h-10 px-3.5 rounded-xl text-sm font-semibold inline-flex items-center gap-2 transition-colors ${
+                className={`min-h-9 px-3 rounded-xl text-sm font-semibold inline-flex items-center gap-1.5 whitespace-nowrap transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] ${
                   active
                     ? 'bg-[var(--accent-soft)] text-[var(--accent)]'
                     : 'text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]'
                 }`}
               >
-                <Icon className="w-4 h-4" />
+                <Icon className="w-4 h-4 shrink-0" />
                 <span>{tab.label}</span>
               </button>
             );

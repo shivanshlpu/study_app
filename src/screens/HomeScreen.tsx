@@ -16,7 +16,9 @@ import type { ExamSummary } from '../types/domain';
 import type { DashboardSummary } from '../db/repositories/dashboardRepository';
 import { formatHumanDuration } from '../engine/timer';
 import { formatLanguageLabel, getSubjectStyle } from '../utils/subjectTheme';
-import { STUDY_NOTES } from '../data/studyNotes';
+import { getExamChapterTopic } from '../data/preloadedExams';
+import { getLocalizedNoteMeta, STUDY_NOTES } from '../data/studyNotes';
+import { LanguageSelector } from '../components/common/LanguageSelector';
 import studyHeroImg from '../assets/images/study-hero.jpg';
 
 interface HomeScreenProps {
@@ -26,7 +28,7 @@ interface HomeScreenProps {
 const CORE_SUBJECTS = ['Biology', 'Chemistry', 'English', 'History'] as const;
 
 export const HomeScreen: React.FC<HomeScreenProps> = ({ onNavigate }) => {
-  const { db, pendingAttempt, refreshPendingAttempt } = useApp();
+  const { db, settings, updateSettings, pendingAttempt, refreshPendingAttempt } = useApp();
   const [exams, setExams] = useState<ExamSummary[]>([]);
   const [dash, setDash] = useState<DashboardSummary | null>(null);
   const [loading, setLoading] = useState(true);
@@ -76,9 +78,19 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({ onNavigate }) => {
 
   const featuredSets = useMemo(() => {
     const picks: ExamSummary[] = [];
+    for (const exam of exams) {
+      if (exam.id.startsWith('lib_2') || exam.id.startsWith('lib_3')) {
+        if (!picks.some((p) => p.subject === exam.subject && getExamChapterTopic(p.id, p.topics) === getExamChapterTopic(exam.id, exam.topics))) {
+          picks.push(exam);
+        }
+      }
+      if (picks.length >= 4) break;
+    }
     for (const subj of CORE_SUBJECTS) {
-      const match = exams.find((e) => e.subject === subj);
-      if (match) picks.push(match);
+      if (!picks.some((p) => p.subject === subj)) {
+        const match = exams.find((e) => e.subject === subj);
+        if (match) picks.push(match);
+      }
     }
     for (const e of exams) {
       if (picks.length >= 6) break;
@@ -89,30 +101,21 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({ onNavigate }) => {
 
   return (
     <div className="max-w-5xl mx-auto px-4 sm:px-6 safe-pt md:pt-7 pb-26 md:pb-12 space-y-6">
-      {/* Editorial Hero Study Banner */}
-      <section className="rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] card-elevated p-5 sm:p-7">
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-5 items-center">
-          <div className="md:col-span-7 space-y-3.5">
-            <div className="flex items-center gap-2 flex-wrap">
-              <span className="inline-flex items-center text-[11px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full bg-[var(--accent-soft)] text-[var(--accent)]">
-                100% Offline Study Vault
+      {/* Compact Study Banner */}
+      <section className="rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] card-elevated p-4 sm:p-6">
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
+          <div className="md:col-span-7 space-y-3">
+            {!loading && (
+              <span className="inline-flex items-center text-xs font-semibold px-2.5 py-1 rounded-full bg-[var(--accent-soft)] text-[var(--accent)] tabular-nums">
+                {exams.length} Tests • {totalQuestionsCount.toLocaleString()} MCQs • {STUDY_NOTES.length} Notes
               </span>
-              {!loading && (
-                <span className="text-xs font-medium text-[var(--text-secondary)] tabular-nums">
-                  {exams.length} ready sets • {totalQuestionsCount.toLocaleString()} MCQs
-                </span>
-              )}
-            </div>
+            )}
 
-            <h1 className="font-editorial text-2xl sm:text-3xl font-bold tracking-tight leading-[1.2]">
-              Focused Practice Under Real Exam Conditions
+            <h1 className="font-editorial text-xl sm:text-2xl font-bold tracking-tight leading-snug">
+              Study Notes &amp; Practice Tests
             </h1>
 
-            <p className="text-sm text-[var(--text-secondary)] leading-relaxed max-w-xl">
-              Practice Biology, Chemistry, English Grammar, and History in English, Hindi, or Bilingual mode — saved completely on your device.
-            </p>
-
-            <div className="flex flex-wrap gap-2.5 pt-0.5">
+            <div className="flex flex-wrap gap-2.5">
               <button
                 type="button"
                 onClick={() => onNavigate({ name: 'exams' })}
@@ -133,11 +136,11 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({ onNavigate }) => {
           </div>
 
           <div className="md:col-span-5">
-            <div className="rounded-2xl overflow-hidden bg-[#FAF6EC] dark:bg-[#1B2436] p-1.5 border border-[#E6DFD0] dark:border-slate-700/80 shadow-inner">
+            <div className="rounded-2xl overflow-hidden bg-[#FAF6EC] dark:bg-[#1B2436] p-1 border border-[#E6DFD0] dark:border-slate-700/80 shadow-inner">
               <img
                 src={studyHeroImg}
-                alt="Study desk with stacked textbooks, notebook, fountain pen, and warm desk lamp"
-                className="w-full h-28 sm:h-48 object-cover rounded-xl dark:brightness-[0.86] dark:contrast-[1.06]"
+                alt="Study desk with textbooks and notes"
+                className="w-full h-24 sm:h-36 object-cover rounded-xl dark:brightness-[0.86] dark:contrast-[1.06]"
               />
             </div>
           </div>
@@ -256,36 +259,41 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({ onNavigate }) => {
         </div>
       </section>
 
-        {/* MP BSc Nursing Syllabus, Formulas & Short Notes Shelf */}
+        {/* Syllabus & Notes Shelf */}
         <section className="space-y-3">
-          <div className="flex items-center justify-between gap-2">
-            <div>
-              <h2 className="font-editorial text-xl font-semibold">
-                MP BSc Nursing Syllabus &amp; Notes
-              </h2>
-              <p className="text-xs text-[var(--text-secondary)]">
-                Daily unit-wise revision notes &amp; complete Physics / Chemistry formulas
-              </p>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="font-editorial text-lg sm:text-xl font-semibold">
+              {settings.preferredLanguage === 'hi'
+                ? 'नर्सिंग सिलेबस व नोट्स'
+                : 'Syllabus & Notes'}
+            </h2>
+            <div className="flex items-center gap-2">
+              <LanguageSelector
+                compact
+                value={settings.preferredLanguage}
+                onChange={(lang) => void updateSettings({ preferredLanguage: lang })}
+              />
+              <button
+                type="button"
+                onClick={() => onNavigate({ name: 'exams', section: 'notes' })}
+                className="min-h-9 px-2.5 text-xs font-semibold text-[var(--accent)] inline-flex items-center gap-0.5 hover:underline shrink-0"
+              >
+                All {STUDY_NOTES.length}
+                <ChevronRight className="w-3.5 h-3.5" />
+              </button>
             </div>
-            <button
-              type="button"
-              onClick={() => onNavigate({ name: 'exams', section: 'notes' })}
-              className="min-h-9 px-2.5 text-xs font-semibold text-[var(--accent)] inline-flex items-center gap-0.5 hover:underline shrink-0"
-            >
-              All {STUDY_NOTES.length} Guides
-              <ChevronRight className="w-3.5 h-3.5" />
-            </button>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
             {STUDY_NOTES.slice(0, 6).map((note) => {
               const style = getSubjectStyle(note.subject);
               const Icon = style.icon;
+              const loc = getLocalizedNoteMeta(note, settings.preferredLanguage);
               return (
                 <button
                   key={note.id}
                   type="button"
                   onClick={() => onNavigate({ name: 'noteDetail', noteId: note.id })}
-                  className="text-left rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] card-elevated p-4 hover:border-[var(--accent)] transition-colors space-y-2.5"
+                  className="text-left rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] card-elevated p-3.5 hover:border-[var(--accent)] transition-colors space-y-2"
                 >
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2 min-w-0">
@@ -304,21 +312,32 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({ onNavigate }) => {
                       {note.sections.length}U • {note.totalPoints} pts
                     </span>
                   </div>
-                  <h3 className="font-bold text-sm leading-snug line-clamp-2">{note.title}</h3>
-                  <p className="text-xs text-[var(--text-secondary)] line-clamp-1">
-                    {note.subtitle}
-                  </p>
+                  <div className="space-y-0.5">
+                    <h3 className="font-bold text-sm leading-snug line-clamp-2">{loc.title}</h3>
+                    {settings.preferredLanguage === 'bilingual' && (
+                      <p className="text-[11px] font-semibold text-[var(--accent)] line-clamp-1">
+                        {note.titleHi}
+                      </p>
+                    )}
+                  </div>
                 </button>
               );
             })}
           </div>
         </section>
 
-      {/* Featured Direct Topic Practice */}
+      {/* Topic Practice Sets */}
       <section className="space-y-3">
         <div className="flex items-center justify-between">
-          <h2 className="font-editorial text-xl font-semibold">Direct Topic Tests</h2>
-          <span className="text-xs text-[var(--text-secondary)]">Ready without upload</span>
+          <h2 className="font-editorial text-lg sm:text-xl font-semibold">Practice Tests</h2>
+          <button
+            type="button"
+            onClick={() => onNavigate({ name: 'exams' })}
+            className="min-h-9 px-2 text-xs font-semibold text-[var(--accent)] inline-flex items-center gap-0.5 hover:underline"
+          >
+            All {exams.length}
+            <ChevronRight className="w-3.5 h-3.5" />
+          </button>
         </div>
 
         {loading ? (
@@ -364,7 +383,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({ onNavigate }) => {
                       {exam.defaultTimeLimitSec
                         ? ` • ${Math.round(exam.defaultTimeLimitSec / 60)} min`
                         : ''}
-                      {exam.topics.length > 0 ? ` • ${exam.topics[0]}` : ''}
+                      {` • ${getExamChapterTopic(exam.id, exam.topics)}`}
                     </p>
                   </div>
                   <ChevronRight className="w-4 h-4 text-[var(--text-secondary)] shrink-0 group-hover:text-[var(--accent)]" />

@@ -121,7 +121,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          TAG="v1.0.${{ github.run_number }}"
+          TAG="v1.1.${{ github.run_number }}"
           ASSETS=("android/app/build/outputs/apk/debug/Revision-Note-debug.apk")
           if [ -f "android/app/build/outputs/apk/release/Revision-Note-release.apk" ]; then
             ASSETS+=("android/app/build/outputs/apk/release/Revision-Note-release.apk")
@@ -130,8 +130,8 @@ jobs:
             --repo "${{ github.repository }}" \
             --target "${{ github.sha }}" \
             --latest \
-            --title "Revision Note v1.0.${{ github.run_number }}" \
-            --notes "Offline Revision Note Android APK (MP BSc Nursing syllabus, daily short notes, Physics & Chemistry formulas, and 1,261 practice MCQs)."
+            --title "Revision Note v1.1.${{ github.run_number }}" \
+            --notes "Revision Note v1.1 — Offline Study Notes, MP BSc Nursing Syllabus, Formulas, Bilingual Science Exams (2,081 preloaded MCQs), and Delayed Answer-Key Matching."
 
       - name: Clean up temporary keystore
         if: always()

@@ -43,11 +43,14 @@ function splitTrailingParenPair(text: string): { en: string; hi: string } | null
 
 function isBilingualInlineMatchLine(line: string): boolean {
   // e.g. "1. Primary Producer (प्राथमिक उत्पादक) — i. Wolf (भेड़िया)"
+  // Must not contain Devanagari outside parentheses (avoids mistaking Hindi lines starting with "NCERT" / "DNA" for English).
+  const outsideParens = line.replace(/\([^()]*[\u0900-\u097F][^()]*\)/g, '');
   return (
     DEVANAGARI_RE.test(line) &&
+    !DEVANAGARI_RE.test(outsideParens) &&
     !/^\s*[\u0900-\u097F'"]/.test(line) &&
     /\([^()]*[\u0900-\u097F][^()]*\)/.test(line) &&
-    LATIN_WORD_RE.test(line.replace(/\([^()]*[\u0900-\u097F][^()]*\)/g, ''))
+    LATIN_WORD_RE.test(outsideParens)
   );
 }
 
