@@ -1,0 +1,108 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --bg-page: #f7f5f0;
+  --bg-surface: #ffffff;
+  --bg-subtle: #f0ede5;
+  --text-primary: #141b29;
+  --text-secondary: #5b6475;
+  --border-subtle: #e5e0d5;
+  --accent: #0f766e;
+  --accent-strong: #115e59;
+  --accent-soft: #e3f3f0;
+  --warm-ochre: #d97706;
+  --warm-ochre-soft: #fef3c7;
+  --q-font-size: 1.0625rem;
+  --opt-font-size: 0.975rem;
+}
+
+.dark {
+  --bg-page: #0b111e;
+  --bg-surface: #131c2e;
+  --bg-subtle: #1a253b;
+  --text-primary: #f4f5f7;
+  --text-secondary: #9ca7ba;
+  --border-subtle: #23314a;
+  --accent: #2dd4bf;
+  --accent-strong: #0f766e;
+  --accent-soft: rgba(45, 212, 191, 0.14);
+  --warm-ochre: #f59e0b;
+  --warm-ochre-soft: rgba(245, 158, 11, 0.15);
+}
+
+html[data-font-scale='sm'] {
+  --q-font-size: 0.95rem;
+  --opt-font-size: 0.875rem;
+}
+
+html[data-font-scale='md'] {
+  --q-font-size: 1.0625rem;
+  --opt-font-size: 0.975rem;
+}
+
+html[data-font-scale='lg'] {
+  --q-font-size: 1.2rem;
+  --opt-font-size: 1.08rem;
+}
+
+html[data-font-scale='xl'] {
+  --q-font-size: 1.35rem;
+  --opt-font-size: 1.18rem;
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  background-color: var(--bg-page);
+  color: var(--text-primary);
+  font-family: 'Plus Jakarta Sans', 'Noto Sans Devanagari', system-ui, -apple-system, sans-serif;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+.font-editorial {
+  font-family: 'Newsreader', 'Noto Sans Devanagari', Georgia, serif;
+}
+
+.card-elevated {
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04), 0 6px 20px rgba(16, 24, 40, 0.03);
+}
+
+.dark .card-elevated {
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.25);
+}
+
+.safe-pt {
+  padding-top: max(0.75rem, env(safe-area-inset-top));
+}
+
+.safe-pb {
+  padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+}
+
+.question-prose {
+  font-size: var(--q-font-size);
+  line-height: 1.64;
+  font-family: 'Plus Jakarta Sans', 'Noto Sans Devanagari', sans-serif;
+}
+
+.option-prose {
+  font-size: var(--opt-font-size);
+  line-height: 1.52;
+  font-family: 'Plus Jakarta Sans', 'Noto Sans Devanagari', sans-serif;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+  font-family: 'JetBrains Mono', 'Plus Jakarta Sans', monospace;
+}

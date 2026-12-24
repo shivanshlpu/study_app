@@ -1,0 +1,23 @@
+node_modules/
+dist/
+coverage/
+.vite/
+public/assets/sql-wasm.wasm
+public/pdfjs/
+*.local
+.DS_Store
+
+# Never track markdown notes/question sources or local PDFs/docs in git (data is bundled in src/data/*.ts)
+*.md
+*.pdf
+*.docx
+
+# Android build outputs & signing secrets (never commit keystores)
+android/.gradle/
+android/build/
+android/app/build/
+android/app/release/
+android/local.properties
+*.jks
+*.keystore
+keystore.properties
