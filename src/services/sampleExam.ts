@@ -3,7 +3,7 @@ import type { SettingsRepository } from '../db/repositories/settingsRepository';
 import { parseExamText } from '../engine/parser/textParser';
 import { PRELOADED_EXAMS } from '../data/preloadedExams';
 
-const PRELOADED_LIBRARY_VERSION = '5';
+const PRELOADED_LIBRARY_VERSION = '7';
 
 const SAMPLE_EXAM_RAW = `SECTION A: Physics & Chemistry / भौतिक एवं रसायन विज्ञान
 Q1. What is the SI unit of force?

@@ -25,7 +25,7 @@ interface HomeScreenProps {
   onNavigate: (route: AppRoute) => void;
 }
 
-const CORE_SUBJECTS = ['Biology', 'Chemistry', 'English', 'History'] as const;
+const CORE_SUBJECTS = ['Biology', 'Chemistry', 'English', 'History', 'PYQ'] as const;
 
 export const HomeScreen: React.FC<HomeScreenProps> = ({ onNavigate }) => {
   const { db, settings, updateSettings, pendingAttempt, refreshPendingAttempt } = useApp();

@@ -4,6 +4,7 @@ import {
   BookOpenText,
   ClipboardList,
   Dna,
+  FileCheck2,
   FlaskConical,
   Globe2,
   GraduationCap,
@@ -67,6 +68,13 @@ const SUBJECT_STYLES: Record<string, SubjectStyle> = {
     iconBgClass: 'bg-amber-100 text-amber-700 dark:bg-amber-950/70 dark:text-amber-300',
     badgeClass: 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800/60',
     accentBarClass: 'bg-amber-500',
+  },
+  PYQ: {
+    label: 'PNST PYQ',
+    icon: FileCheck2,
+    iconBgClass: 'bg-rose-100 text-rose-700 dark:bg-rose-950/70 dark:text-rose-300',
+    badgeClass: 'bg-rose-50 text-rose-800 border-rose-200 dark:bg-rose-950/60 dark:text-rose-300 dark:border-rose-800/60',
+    accentBarClass: 'bg-rose-500',
   },
 };
 

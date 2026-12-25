@@ -121,7 +121,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          TAG="v1.1.${{ github.run_number }}"
+          TAG="v1.2.${{ github.run_number }}"
           ASSETS=("android/app/build/outputs/apk/debug/Revision-Note-debug.apk")
           if [ -f "android/app/build/outputs/apk/release/Revision-Note-release.apk" ]; then
             ASSETS+=("android/app/build/outputs/apk/release/Revision-Note-release.apk")
@@ -130,8 +130,8 @@ jobs:
             --repo "${{ github.repository }}" \
             --target "${{ github.sha }}" \
             --latest \
-            --title "Revision Note v1.1.${{ github.run_number }}" \
-            --notes "Revision Note v1.1 — Offline Study Notes, MP BSc Nursing Syllabus, Formulas, Bilingual Science Exams (2,081 preloaded MCQs), and Delayed Answer-Key Matching."
+            --title "Revision Note v1.2.${{ github.run_number }}" \
+            --notes "Revision Note v1.2 — Added 11 bilingual Lucent Modern India History chapters (1,112 MCQs) and all 8 MP PNST 2025 PYQ shifts (800 MCQs across 5 real sections) under PNST PYQ. Total offline library: 50 Tests, 3,993 MCQs, and 9 Bilingual Study Notes."
 
       - name: Clean up temporary keystore
         if: always()

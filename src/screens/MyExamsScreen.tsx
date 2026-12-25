@@ -30,7 +30,7 @@ interface MyExamsScreenProps {
   onNavigate: (route: AppRoute) => void;
 }
 
-const SUBJECT_TABS = ['All', 'Biology', 'Chemistry', 'English', 'History', 'Custom'] as const;
+const SUBJECT_TABS = ['All', 'PYQ', 'Biology', 'Chemistry', 'English', 'History', 'Custom'] as const;
 const NOTES_FILTER_TABS = [
   'All',
   'Syllabus',

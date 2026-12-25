@@ -40,11 +40,30 @@ const EXPECTED_COUNT_BY_FILE: Record<string, number> = {
   '28_biology_molecular_basis_inheritance_60mcq.md': 60,
   '29_biology_molecular_basis_competitive_41mcq.md': 41,
   '30_chemistry_haloalkanes_haloarenes_set2_49mcq.md': 49,
+  '31_lucent_01_advent_of_europeans_94mcq.md': 94,
+  '32_lucent_02_medieval_india_misc_30mcq.md': 30,
+  '33_lucent_03_expansion_of_british_power_171mcq.md': 171,
+  '34_lucent_04_economic_impact_british_rule_90mcq.md': 90,
+  '35_lucent_05_socio_religious_movements_109mcq.md': 109,
+  '36_lucent_06_caste_tribal_peasant_labour_100mcq.md': 100,
+  '37_lucent_07_revolt_of_1857_76mcq.md': 76,
+  '38_lucent_08_moderate_phase_1885_1905_71mcq.md': 71,
+  '39_lucent_09_extremist_phase_1905_1917_91mcq.md': 91,
+  '40_lucent_10_gandhian_era_1917_1947_172mcq.md': 172,
+  '41_lucent_11_modern_india_misc_108mcq.md': 108,
+  '42_pnst_2025_24jun_s1_100mcq.md': 100,
+  '43_pnst_2025_24jun_s2_100mcq.md': 100,
+  '44_pnst_2025_25jun_s1_100mcq.md': 100,
+  '45_pnst_2025_25jun_s2_100mcq.md': 100,
+  '46_pnst_2025_26jun_s1_100mcq.md': 100,
+  '47_pnst_2025_26jun_s2_100mcq.md': 100,
+  '48_pnst_2025_27jun_s1_100mcq.md': 100,
+  '49_pnst_2025_27jun_s2_100mcq.md': 100,
 };
 
 describe('preloaded markdown banks and database library seeding', () => {
-  it('parses all 30 preloaded markdown banks with exact counts and zero errors or garbled Hindi', () => {
-    expect(PRELOADED_EXAMS).toHaveLength(30);
+  it('parses all 49 preloaded markdown banks with exact counts and zero errors or garbled Hindi', () => {
+    expect(PRELOADED_EXAMS).toHaveLength(49);
 
     let totalQuestions = 0;
     PRELOADED_EXAMS.forEach((bank) => {
@@ -86,18 +105,23 @@ describe('preloaded markdown banks and database library seeding', () => {
         for (const q of result.questions) {
           const enQ = extractLanguageText(q.questionText, 'en');
           expect(enQ, `${bank.sourceFilename} Q${q.sourceNumber} EN stem`).not.toMatch(/[\u0900-\u097F]/);
-          const hiQ = extractLanguageText(q.questionText, 'hi');
-          expect(hiQ, `${bank.sourceFilename} Q${q.sourceNumber} HI stem`).toMatch(/[\u0900-\u097F]/);
+          if (!(bank.subject === 'PYQ' && q.topic === 'General English')) {
+            const hiQ = extractLanguageText(q.questionText, 'hi');
+            expect(hiQ, `${bank.sourceFilename} Q${q.sourceNumber} HI stem`).toMatch(/[\u0900-\u097F]/);
+          }
         }
+      }
+      if (bank.subject === 'PYQ') {
+        expect(result.detectedSections, `${bank.sourceFilename} sections`).toHaveLength(5);
       }
 
       totalQuestions += result.questions.length;
     });
 
-    expect(totalQuestions).toBe(2071);
+    expect(totalQuestions).toBe(3983);
   });
 
-  it('seeds all 30 topic banks plus starter mock cleanly in SQLite and persists attempt language', async () => {
+  it('seeds all 49 topic banks plus starter mock cleanly in SQLite and persists attempt language', async () => {
     const driver = await SqlJsMemoryDriver.create();
     try {
       await runMigrations(driver);
@@ -105,10 +129,10 @@ describe('preloaded markdown banks and database library seeding', () => {
 
       await seedSampleExamIfNeeded(db.exams, db.settings);
       const summaries = await db.exams.listExamSummaries();
-      expect(summaries).toHaveLength(31);
+      expect(summaries).toHaveLength(50);
 
       const totalLoadedQs = summaries.reduce((sum, s) => sum + s.questionCount, 0);
-      expect(totalLoadedQs).toBe(2081);
+      expect(totalLoadedQs).toBe(3993);
 
       const eco = await db.exams.getExamWithDetails('lib_01_ecosystem_mock_1');
       expect(eco).not.toBeNull();
@@ -174,10 +198,10 @@ describe('preloaded markdown banks and database library seeding', () => {
       const reloaded = await db.attempts.getAttemptBundle(attempt.attempt.id);
       expect(reloaded!.attempt.language).toBe('en');
 
-      // Re-running seed should remain idempotent (still 31 exams)
+      // Re-running seed should remain idempotent (still 50 exams)
       await seedSampleExamIfNeeded(db.exams, db.settings);
       const afterSecondBoot = await db.exams.listExamSummaries();
-      expect(afterSecondBoot).toHaveLength(31);
+      expect(afterSecondBoot).toHaveLength(50);
     } finally {
       await driver.close();
     }
