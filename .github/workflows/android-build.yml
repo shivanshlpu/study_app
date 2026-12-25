@@ -66,17 +66,6 @@ jobs:
       - name: Make Gradle wrapper executable
         run: chmod +x android/gradlew
 
-      - name: Build Debug APK
-        working-directory: android
-        run: ./gradlew assembleDebug && cp app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/debug/Revision-Note-debug.apk
-
-      - name: Upload Debug APK artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: revision-note-debug-apk
-          path: android/app/build/outputs/apk/debug/Revision-Note-debug.apk
-          retention-days: 30
-
       - name: Check Release Keystore Secrets
         id: release_signing
         env:
@@ -89,6 +78,7 @@ jobs:
             echo "enabled=true" >> "$GITHUB_OUTPUT"
           else
             echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::Signing keystore secrets are missing! APKs will use a temporary debug keystore that changes on every build (causing 'package conflicts' on Android updates). Add ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, and ANDROID_KEY_PASSWORD in Repository Secrets."
           fi
 
       - name: Decode Release Keystore (when secrets are configured)
@@ -97,6 +87,22 @@ jobs:
           KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
         run: |
           echo "$KEYSTORE_B64" | base64 --decode > "${{ runner.temp }}/release.keystore"
+          echo "ANDROID_KEYSTORE_PATH=${{ runner.temp }}/release.keystore" >> "$GITHUB_ENV"
+
+      - name: Build Debug APK
+        working-directory: android
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: ./gradlew assembleDebug && cp app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/debug/Revision-Note-debug.apk
+
+      - name: Upload Debug APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: revision-note-debug-apk
+          path: android/app/build/outputs/apk/debug/Revision-Note-debug.apk
+          retention-days: 30
 
       - name: Build Signed Release APK
         if: steps.release_signing.outputs.enabled == 'true'
@@ -123,15 +129,23 @@ jobs:
         run: |
           TAG="v1.2.${{ github.run_number }}"
           ASSETS=("android/app/build/outputs/apk/debug/Revision-Note-debug.apk")
+          SIGN_NOTE="NOTE: Signed with temporary runner debug key — add keystore secrets to enable in-place updates without uninstalling."
           if [ -f "android/app/build/outputs/apk/release/Revision-Note-release.apk" ]; then
             ASSETS+=("android/app/build/outputs/apk/release/Revision-Note-release.apk")
+            SIGN_NOTE="SIGNED: Built with persistent release keystore — future updates install directly without uninstalling or losing data."
           fi
-          gh release create "$TAG" "${ASSETS[@]}" \
-            --repo "${{ github.repository }}" \
-            --target "${{ github.sha }}" \
-            --latest \
-            --title "Revision Note v1.2.${{ github.run_number }}" \
-            --notes "Revision Note v1.2.1 — Fixed Android SQLite startup lock (code 5 / SQLITE_BUSY on PRAGMA journal_mode) with automatic busy_timeout, stale connection cleanup, and retry backoff. Made first-launch & upgrade library seeding dramatically faster using batched executeSet transactions, incremental v1.1→v1.2 upgrades, and SQL-aggregated list queries. Total offline library: 50 Tests, 3,993 MCQs, and 9 Bilingual Study Notes."
+          NOTES="Revision Note v1.2.1 — Fixed Android SQLite startup lock (code 5 / SQLITE_BUSY on PRAGMA journal_mode) and sped up library seeding & loading. ${SIGN_NOTE} Total offline library: 50 Tests, 3,993 MCQs, and 9 Bilingual Study Notes."
+          if gh release view "$TAG" --repo "${{ github.repository }}" >/dev/null 2>&1; then
+            gh release upload "$TAG" "${ASSETS[@]}" --repo "${{ github.repository }}" --clobber
+            gh release edit "$TAG" --repo "${{ github.repository }}" --latest --notes "$NOTES"
+          else
+            gh release create "$TAG" "${ASSETS[@]}" \
+              --repo "${{ github.repository }}" \
+              --target "${{ github.sha }}" \
+              --latest \
+              --title "Revision Note v1.2.${{ github.run_number }}" \
+              --notes "$NOTES"
+          fi
 
       - name: Clean up temporary keystore
         if: always()

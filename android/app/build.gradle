@@ -28,6 +28,12 @@ android {
         }
     }
     buildTypes {
+        debug {
+            def ksDebug = System.getenv("ANDROID_KEYSTORE_PATH")
+            if (ksDebug != null && !ksDebug.isEmpty()) {
+                signingConfig signingConfigs.release
+            }
+        }
         release {
             def ksRelease = System.getenv("ANDROID_KEYSTORE_PATH")
             if (ksRelease != null && !ksRelease.isEmpty()) {
