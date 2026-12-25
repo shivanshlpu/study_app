@@ -1,4 +1,4 @@
-import type { SqlDriver } from '../sqlDriver';
+import type { SqlBatchStatement, SqlDriver } from '../sqlDriver';
 import type {
   Exam,
   ExamLanguageTag,
@@ -126,19 +126,35 @@ export class ExamRepository {
     this.mediaRepo = new MediaRepository(driver);
   }
 
+  async listExamIds(): Promise<Set<string>> {
+    const rows = await this.driver.query<{ id: string }>(`SELECT id FROM exams`);
+    return new Set(rows.map((r) => r.id));
+  }
+
   async listExamSummaries(): Promise<ExamSummary[]> {
     const examRows = await this.driver.query<ExamRow>(
       `SELECT * FROM exams ORDER BY updated_at DESC`
     );
     if (examRows.length === 0) return [];
 
-    const questionRows = await this.driver.query<{
+    // Aggregate question counts & completeness in SQL to avoid transferring/parsing options_json for 4,000+ rows
+    const countRows = await this.driver.query<{
       exam_id: string;
-      correct_option_id: string | null;
-      options_json: string;
+      q_count: number;
+      inc_count: number;
+    }>(
+      `SELECT exam_id,
+              COUNT(*) AS q_count,
+              SUM(CASE WHEN correct_option_id IS NULL OR options_json NOT LIKE '%"id":%"id":%' THEN 1 ELSE 0 END) AS inc_count
+       FROM questions
+       GROUP BY exam_id`
+    );
+
+    const topicRows = await this.driver.query<{
+      exam_id: string;
       topic: string | null;
       section_id: string | null;
-    }>(`SELECT exam_id, correct_option_id, options_json, topic, section_id FROM questions`);
+    }>(`SELECT DISTINCT exam_id, topic, section_id FROM questions`);
 
     const sectionRows = await this.driver.query<{ exam_id: string; id: string; title: string }>(
       `SELECT exam_id, id, title FROM exam_sections`
@@ -151,41 +167,35 @@ export class ExamRepository {
       sectionCountMap.set(s.exam_id, (sectionCountMap.get(s.exam_id) ?? 0) + 1);
     }
 
-    const qStats = new Map<
-      string,
-      { count: number; incomplete: number; topics: Set<string> }
-    >();
+    const qStats = new Map<string, { count: number; incomplete: number }>();
+    for (const row of countRows) {
+      qStats.set(row.exam_id, {
+        count: Number(row.q_count) || 0,
+        incomplete: Number(row.inc_count) || 0,
+      });
+    }
 
-    for (const q of questionRows) {
-      let stats = qStats.get(q.exam_id);
-      if (!stats) {
-        stats = { count: 0, incomplete: 0, topics: new Set() };
-        qStats.set(q.exam_id, stats);
-      }
-      stats.count += 1;
-      let optsCount = 0;
-      try {
-        optsCount = (JSON.parse(q.options_json) as OptionItem[]).length;
-      } catch {
-        optsCount = 0;
-      }
-      if (!q.correct_option_id || optsCount < 2) {
-        stats.incomplete += 1;
-      }
+    const topicsByExam = new Map<string, Set<string>>();
+    for (const q of topicRows) {
       const topicName =
         q.topic?.trim() || (q.section_id ? sectionMap.get(q.section_id)?.trim() : '') || '';
-      if (topicName) {
-        stats.topics.add(topicName);
+      if (!topicName) continue;
+      let set = topicsByExam.get(q.exam_id);
+      if (!set) {
+        set = new Set<string>();
+        topicsByExam.set(q.exam_id, set);
       }
+      set.add(topicName);
     }
 
     return examRows.map((row) => {
       const stats = qStats.get(row.id);
+      const topicsSet = topicsByExam.get(row.id);
       return {
         ...mapExam(row),
         questionCount: stats?.count ?? 0,
         incompleteCount: stats?.incomplete ?? 0,
-        topics: stats ? Array.from(stats.topics) : [],
+        topics: topicsSet ? Array.from(topicsSet) : [],
         sectionCount: sectionCountMap.get(row.id) ?? 0,
       };
     });
@@ -224,123 +234,148 @@ export class ExamRepository {
     const now = Date.now();
     const assetIdsByExamAndTempId = new Map<number, Map<string, string>>();
 
+    let hasNewAssets = false;
     for (let idx = 0; idx < inputs.length; idx += 1) {
       const map = new Map<string, string>();
       for (const dq of inputs[idx].draftQuestions) {
         if (dq.assetDataUrl) {
           const assetId = await this.mediaRepo.saveDataUrl(dq.assetDataUrl);
           map.set(dq.tempId, assetId);
+          hasNewAssets = true;
         }
       }
       assetIdsByExamAndTempId.set(idx, map);
     }
 
+    const needsExistingLookup = inputs.some(
+      (inp) => Boolean(inp.existingExamId || inp.forcedExamId)
+    );
+    const existingIds = needsExistingLookup ? await this.listExamIds() : new Set<string>();
+
     const resultIds: string[] = [];
+    const statements: SqlBatchStatement[] = [];
+    let replacedExisting = false;
 
-    await this.driver.transaction(async () => {
-      for (let idx = 0; idx < inputs.length; idx += 1) {
-        const input = inputs[idx];
-        const examId = input.existingExamId ?? input.forcedExamId ?? createId('exam');
-        resultIds.push(examId);
+    for (let idx = 0; idx < inputs.length; idx += 1) {
+      const input = inputs[idx];
+      const examId = input.existingExamId ?? input.forcedExamId ?? createId('exam');
+      resultIds.push(examId);
 
-        const existingRows =
-          input.existingExamId || input.forcedExamId
-            ? await this.driver.query<{ id: string }>(`SELECT id FROM exams WHERE id = ?`, [examId])
-            : [];
-        const exists = existingRows.length > 0;
-        const itemTime = now - (inputs.length - 1 - idx);
+      const exists = existingIds.has(examId);
+      const itemTime = now - (inputs.length - 1 - idx);
 
-        if (exists) {
-          await this.driver.run(
-            `UPDATE exams
+      if (exists) {
+        replacedExisting = true;
+        statements.push({
+          statement: `UPDATE exams
              SET title = ?, description = ?, default_marking_correct = ?, default_marking_wrong = ?,
                  default_time_limit_sec = ?, subject = ?, language_tag = ?, updated_at = ?
              WHERE id = ?`,
-            [
-              input.title.trim() || 'Untitled Exam',
-              input.description ?? null,
-              input.defaultMarkingCorrect ?? 1,
-              input.defaultMarkingWrong ?? 0.25,
-              input.defaultTimeLimitSec ?? null,
-              input.subject ?? null,
-              input.languageTag ?? null,
-              itemTime,
-              examId,
-            ]
-          );
-          await this.driver.run(`DELETE FROM questions WHERE exam_id = ?`, [examId]);
-          await this.driver.run(`DELETE FROM exam_sections WHERE exam_id = ?`, [examId]);
-        } else {
-          await this.driver.run(
-            `INSERT INTO exams (
+          values: [
+            input.title.trim() || 'Untitled Exam',
+            input.description ?? null,
+            input.defaultMarkingCorrect ?? 1,
+            input.defaultMarkingWrong ?? 0.25,
+            input.defaultTimeLimitSec ?? null,
+            input.subject ?? null,
+            input.languageTag ?? null,
+            itemTime,
+            examId,
+          ],
+        });
+        statements.push({
+          statement: `DELETE FROM questions WHERE exam_id = ?`,
+          values: [examId],
+        });
+        statements.push({
+          statement: `DELETE FROM exam_sections WHERE exam_id = ?`,
+          values: [examId],
+        });
+      } else {
+        statements.push({
+          statement: `INSERT INTO exams (
               id, title, description, source_type, source_filename,
               default_marking_correct, default_marking_wrong, default_time_limit_sec,
               subject, language_tag, is_sample, created_at, updated_at
             ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-            [
-              examId,
-              input.title.trim() || 'Untitled Exam',
-              input.description ?? null,
-              input.sourceType,
-              input.sourceFilename ?? null,
-              input.defaultMarkingCorrect ?? 1,
-              input.defaultMarkingWrong ?? 0.25,
-              input.defaultTimeLimitSec ?? null,
-              input.subject ?? null,
-              input.languageTag ?? null,
-              input.isSample ? 1 : 0,
-              itemTime,
-              itemTime,
-            ]
-          );
-        }
+          values: [
+            examId,
+            input.title.trim() || 'Untitled Exam',
+            input.description ?? null,
+            input.sourceType,
+            input.sourceFilename ?? null,
+            input.defaultMarkingCorrect ?? 1,
+            input.defaultMarkingWrong ?? 0.25,
+            input.defaultTimeLimitSec ?? null,
+            input.subject ?? null,
+            input.languageTag ?? null,
+            input.isSample ? 1 : 0,
+            itemTime,
+            itemTime,
+          ],
+        });
+      }
 
-        const sectionIdByTitle = new Map<string, string>();
-        let sectionOrder = 0;
-        for (const dq of input.draftQuestions) {
-          const title = dq.sectionTitle?.trim();
-          if (title && !sectionIdByTitle.has(title)) {
-            const secId = createId('sec');
-            sectionIdByTitle.set(title, secId);
-            await this.driver.run(
-              `INSERT INTO exam_sections (id, exam_id, title, sort_order, time_limit_sec)
+      const sectionIdByTitle = new Map<string, string>();
+      let sectionOrder = 0;
+      for (const dq of input.draftQuestions) {
+        const title = dq.sectionTitle?.trim();
+        if (title && !sectionIdByTitle.has(title)) {
+          const secId = createId('sec');
+          sectionIdByTitle.set(title, secId);
+          statements.push({
+            statement: `INSERT INTO exam_sections (id, exam_id, title, sort_order, time_limit_sec)
                VALUES (?, ?, ?, ?, ?)`,
-              [secId, examId, title, sectionOrder++, null]
-            );
-          }
+            values: [secId, examId, title, sectionOrder++, null],
+          });
         }
+      }
 
-        const assetMap = assetIdsByExamAndTempId.get(idx);
-        for (let i = 0; i < input.draftQuestions.length; i += 1) {
-          const dq = input.draftQuestions[i];
-          const sectionTitle = dq.sectionTitle?.trim() || null;
-          const sectionId = sectionTitle ? (sectionIdByTitle.get(sectionTitle) ?? null) : null;
-          const assetId = assetMap?.get(dq.tempId) ?? null;
-          await this.driver.run(
-            `INSERT INTO questions (
+      const assetMap = assetIdsByExamAndTempId.get(idx);
+      for (let i = 0; i < input.draftQuestions.length; i += 1) {
+        const dq = input.draftQuestions[i];
+        const sectionTitle = dq.sectionTitle?.trim() || null;
+        const sectionId = sectionTitle ? (sectionIdByTitle.get(sectionTitle) ?? null) : null;
+        const assetId = assetMap?.get(dq.tempId) ?? null;
+        statements.push({
+          statement: `INSERT INTO questions (
               id, exam_id, section_id, sort_order, question_text, options_json,
               correct_option_id, explanation, topic, asset_id, created_at, updated_at
             ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-            [
-              createId('q'),
-              examId,
-              sectionId,
-              i,
-              dq.questionText.trim(),
-              JSON.stringify(dq.options),
-              dq.correctOptionId,
-              dq.explanation?.trim() || null,
-              dq.topic?.trim() || null,
-              assetId,
-              itemTime,
-              itemTime,
-            ]
-          );
+          values: [
+            createId('q'),
+            examId,
+            sectionId,
+            i,
+            dq.questionText.trim(),
+            JSON.stringify(dq.options),
+            dq.correctOptionId,
+            dq.explanation?.trim() || null,
+            dq.topic?.trim() || null,
+            assetId,
+            itemTime,
+            itemTime,
+          ],
+        });
+      }
+    }
+
+    const CHUNK_SIZE = 250;
+    await this.driver.transaction(async () => {
+      if (this.driver.executeSet) {
+        for (let start = 0; start < statements.length; start += CHUNK_SIZE) {
+          await this.driver.executeSet(statements.slice(start, start + CHUNK_SIZE));
+        }
+      } else {
+        for (const s of statements) {
+          await this.driver.run(s.statement, s.values ?? []);
         }
       }
     });
 
-    await this.mediaRepo.pruneOrphans();
+    if (replacedExisting || hasNewAssets) {
+      await this.mediaRepo.pruneOrphans();
+    }
     await this.driver.flush();
     return resultIds;
   }
@@ -378,16 +413,24 @@ export class ExamRepository {
   ): Promise<void> {
     if (updates.length === 0) return;
     const now = Date.now();
-    await this.driver.transaction(async () => {
-      for (const item of updates) {
-        await this.driver.run(
-          `UPDATE questions
+    const statements: SqlBatchStatement[] = updates.map((item) => ({
+      statement: `UPDATE questions
            SET correct_option_id = ?, updated_at = ?
            WHERE id = ? AND exam_id = ?`,
-          [item.correctOptionId, now, item.questionId, examId]
-        );
+      values: [item.correctOptionId, now, item.questionId, examId],
+    }));
+    statements.push({
+      statement: `UPDATE exams SET updated_at = ? WHERE id = ?`,
+      values: [now, examId],
+    });
+    await this.driver.transaction(async () => {
+      if (this.driver.executeSet) {
+        await this.driver.executeSet(statements);
+      } else {
+        for (const s of statements) {
+          await this.driver.run(s.statement, s.values ?? []);
+        }
       }
-      await this.driver.run(`UPDATE exams SET updated_at = ? WHERE id = ?`, [now, examId]);
     });
     await this.driver.flush();
   }

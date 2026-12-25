@@ -283,4 +283,45 @@ D) K
     expect(savedAfter!.questions[0].correctOptionId).toBe('B');
     expect(savedAfter!.questions[1].correctOptionId).toBe('B');
   });
+
+  it('batches inserts via executeSet and computes incompleteCount accurately in SQL', async () => {
+    const executeSetCalls: number[] = [];
+    const origExecuteSet = driver.executeSet.bind(driver);
+    driver.executeSet = async (stmts) => {
+      executeSetCalls.push(stmts.length);
+      return origExecuteSet(stmts);
+    };
+
+    const parsed = parseExamText(`
+Q1. Valid question?
+A) Alpha
+B) Beta
+Answer: A
+Topic: Physics
+
+Q2. Missing answer?
+A) One
+B) Two
+Topic: Physics
+
+Q3. Only one option?
+A) Solo
+Answer: A
+Topic: Chemistry
+`);
+
+    const examId = await db.exams.saveImportedExam({
+      title: 'Completeness Check',
+      sourceType: 'paste',
+      draftQuestions: parsed.questions,
+    });
+
+    expect(executeSetCalls.length).toBeGreaterThanOrEqual(1);
+    const summaries = await db.exams.listExamSummaries();
+    const summary = summaries.find((s) => s.id === examId);
+    expect(summary).toBeDefined();
+    expect(summary!.questionCount).toBe(3);
+    expect(summary!.incompleteCount).toBe(2);
+    expect(summary!.topics.sort()).toEqual(['Chemistry', 'Physics']);
+  });
 });

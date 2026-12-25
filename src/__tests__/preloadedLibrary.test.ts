@@ -202,6 +202,19 @@ describe('preloaded markdown banks and database library seeding', () => {
       await seedSampleExamIfNeeded(db.exams, db.settings);
       const afterSecondBoot = await db.exams.listExamSummaries();
       expect(afterSecondBoot).toHaveLength(50);
+
+      // Incremental upgrade from v1.1 ('6') skips already-present exams and inserts only missing ones
+      await db.exams.deleteExam('lib_49_pnst_2025_27jun_s2');
+      await db.settings.set('preloaded_library_version', '6');
+      const saveSpy = db.exams.saveImportedBatch.bind(db.exams);
+      let batchLen = 0;
+      db.exams.saveImportedBatch = async (inputs) => {
+        batchLen = inputs.length;
+        return saveSpy(inputs);
+      };
+      await seedSampleExamIfNeeded(db.exams, db.settings);
+      expect(batchLen).toBe(1);
+      expect(await db.exams.listExamSummaries()).toHaveLength(50);
     } finally {
       await driver.close();
     }

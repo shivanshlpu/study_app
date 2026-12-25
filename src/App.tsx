@@ -74,21 +74,27 @@ const AppRouter: React.FC = () => {
         <div className="w-10 h-10 rounded-2xl border-4 border-[var(--accent)] border-t-transparent animate-spin" />
         <p className="font-bold text-base">Opening Revision Note</p>
         <p className="text-xs text-[var(--text-secondary)]">
-          Loading offline SQLite storage...
+          Preparing your offline library...
         </p>
       </div>
     );
   }
 
   if (error) {
+    const isLockedError = /locked|busy|code 5/i.test(error);
     return (
       <div className="min-h-screen flex flex-col items-center justify-center p-6 text-center space-y-4 max-w-md mx-auto">
         <div className="w-12 h-12 rounded-2xl bg-rose-100 dark:bg-rose-950/40 text-rose-600 flex items-center justify-center">
           <AlertCircle className="w-6 h-6" />
         </div>
-        <div className="space-y-1">
+        <div className="space-y-2">
           <h1 className="font-bold text-lg">Database Failed to Start</h1>
-          <p className="text-sm text-[var(--text-secondary)]">{error}</p>
+          {isLockedError ? (
+            <p className="text-sm text-[var(--text-secondary)]">
+              The offline database was still busy from a previous session. Tap Try Again, or close the app completely and open it again.
+            </p>
+          ) : null}
+          <p className="text-xs text-[var(--text-secondary)] break-words opacity-80">{error}</p>
         </div>
         <button
           type="button"

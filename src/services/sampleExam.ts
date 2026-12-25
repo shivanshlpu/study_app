@@ -123,9 +123,15 @@ export async function seedSampleExamIfNeeded(
   }
 
   const batch: SaveImportedExamInput[] = [];
+  const existingIds = forceRestore ? new Set<string>() : await examRepo.listExamIds();
+  const isIncrementalUpgrade =
+    !forceRestore && (libraryVersion === '5' || libraryVersion === '6');
 
   if (needsLibrary) {
     for (const item of PRELOADED_EXAMS) {
+      if (isIncrementalUpgrade && existingIds.has(item.id)) {
+        continue;
+      }
       const parsed = parseExamText(item.rawMarkdown, {
         defaultTopic: item.defaultTopic,
       });
@@ -147,9 +153,12 @@ export async function seedSampleExamIfNeeded(
   }
 
   let sampleExamForcedId: string | null = null;
-  if (needsSample || needsLibrary) {
+  const starterId = 'lib_00_quick_starter_10mcq';
+  const shouldSeedStarter =
+    forceRestore || !existingIds.has(starterId) || (needsLibrary && !isIncrementalUpgrade);
+  if (shouldSeedStarter) {
     const parsed = parseExamText(SAMPLE_EXAM_RAW);
-    sampleExamForcedId = 'lib_00_quick_starter_10mcq';
+    sampleExamForcedId = starterId;
     batch.push({
       forcedExamId: sampleExamForcedId,
       title: 'Quick Starter Mock (10 Qs)',
@@ -167,7 +176,7 @@ export async function seedSampleExamIfNeeded(
     });
   }
 
-  const savedIds = await examRepo.saveImportedBatch(batch);
+  const savedIds = batch.length > 0 ? await examRepo.saveImportedBatch(batch) : [];
 
   if (needsSample) {
     await settingsRepo.updateMany({ sampleSeeded: true });

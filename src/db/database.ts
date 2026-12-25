@@ -34,14 +34,18 @@ export function createRepositories(driver: SqlDriver): AppDatabase {
 
 export async function getDatabase(): Promise<AppDatabase> {
   if (!dbPromise) {
+    let driver: CapacitorSqliteDriver | null = null;
     dbPromise = (async () => {
-      const driver = new CapacitorSqliteDriver();
+      driver = new CapacitorSqliteDriver();
       await driver.init();
       await runMigrations(driver);
       const repos = createRepositories(driver);
       await seedSampleExamIfNeeded(repos.exams, repos.settings);
       return repos;
-    })().catch((err) => {
+    })().catch(async (err) => {
+      if (driver) {
+        await driver.close().catch(() => {});
+      }
       dbPromise = null;
       throw err;
     });

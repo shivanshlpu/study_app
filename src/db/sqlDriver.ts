@@ -1,8 +1,14 @@
 import { Capacitor } from '@capacitor/core';
 import { CapacitorSQLite } from '@capacitor-community/sqlite';
 
+export interface SqlBatchStatement {
+  statement: string;
+  values?: unknown[];
+}
+
 export interface SqlDriver {
   execute(sql: string): Promise<void>;
+  executeSet?(statements: SqlBatchStatement[]): Promise<void>;
   run(sql: string, params?: unknown[]): Promise<{ changes: number }>;
   query<T = Record<string, unknown>>(sql: string, params?: unknown[]): Promise<T[]>;
   transaction<T>(fn: () => Promise<T>): Promise<T>;
@@ -11,6 +17,16 @@ export interface SqlDriver {
 }
 
 const DB_NAME = 'examvault_db';
+const LOCK_RETRY_DELAYS_MS = [250, 500, 800, 1200, 1600, 2000];
+
+function isSqliteLockError(err: unknown): boolean {
+  const msg = err instanceof Error ? err.message : String(err);
+  return /locked|SQLITE_BUSY|code 5|busy/i.test(msg);
+}
+
+function delay(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
 
 /**
  * Production & browser driver backed by @capacitor-community/sqlite
@@ -18,13 +34,14 @@ const DB_NAME = 'examvault_db';
  */
 export class CapacitorSqliteDriver implements SqlDriver {
   private readonly isWeb = Capacitor.getPlatform() === 'web';
+  private webStoreReady = false;
   private inTx = false;
   private initialized = false;
 
   async init(): Promise<void> {
     if (this.initialized) return;
 
-    if (this.isWeb) {
+    if (this.isWeb && !this.webStoreReady) {
       const { defineCustomElements } = await import('jeep-sqlite/loader');
       defineCustomElements(window);
       if (!document.querySelector('jeep-sqlite')) {
@@ -35,42 +52,75 @@ export class CapacitorSqliteDriver implements SqlDriver {
       }
       await customElements.whenDefined('jeep-sqlite');
       await CapacitorSQLite.initWebStore();
+      this.webStoreReady = true;
     }
 
-    const consistency = await CapacitorSQLite.checkConnectionsConsistency({
-      dbNames: [DB_NAME],
-      openModes: ['RW'],
-    });
-    if (!consistency.result) {
+    let lastError: unknown = null;
+    for (let attempt = 0; attempt <= LOCK_RETRY_DELAYS_MS.length; attempt += 1) {
       try {
-        await CapacitorSQLite.createConnection({
-          database: DB_NAME,
-          version: 1,
-          encrypted: false,
-          mode: 'no-encryption',
-          readonly: false,
+        const consistency = await CapacitorSQLite.checkConnectionsConsistency({
+          dbNames: [DB_NAME],
+          openModes: ['RW'],
         });
+        if (!consistency.result) {
+          try {
+            await CapacitorSQLite.createConnection({
+              database: DB_NAME,
+              version: 1,
+              encrypted: false,
+              mode: 'no-encryption',
+              readonly: false,
+            });
+          } catch (err) {
+            const msg = err instanceof Error ? err.message : String(err);
+            if (!/already exists/i.test(msg)) {
+              throw err;
+            }
+          }
+        }
+
+        const dbOpen = await CapacitorSQLite.isDBOpen({ database: DB_NAME });
+        if (!dbOpen.result) {
+          await CapacitorSQLite.open({ database: DB_NAME });
+        }
+
+        // Wait up to 5s on transient locks instead of failing immediately with SQLITE_BUSY
+        try {
+          await CapacitorSQLite.execute({
+            database: DB_NAME,
+            statements: 'PRAGMA busy_timeout = 5000;',
+            transaction: false,
+          });
+        } catch {
+          // Non-fatal on engines that ignore busy_timeout
+        }
+
+        // Enable foreign keys per connection
+        await CapacitorSQLite.execute({
+          database: DB_NAME,
+          statements: 'PRAGMA foreign_keys = ON;',
+          transaction: false,
+        });
+
+        this.initialized = true;
+        return;
       } catch (err) {
-        const msg = err instanceof Error ? err.message : String(err);
-        if (!/already exists/i.test(msg)) {
+        lastError = err;
+        if (!isSqliteLockError(err) || attempt === LOCK_RETRY_DELAYS_MS.length) {
           throw err;
         }
+        // Clean up any stale native connection handle before retrying
+        await CapacitorSQLite.closeConnection({
+          database: DB_NAME,
+          readonly: false,
+        }).catch(() => {});
+        await delay(LOCK_RETRY_DELAYS_MS[attempt]);
       }
     }
 
-    const dbOpen = await CapacitorSQLite.isDBOpen({ database: DB_NAME });
-    if (!dbOpen.result) {
-      await CapacitorSQLite.open({ database: DB_NAME });
-    }
-
-    // Enable foreign keys per connection
-    await CapacitorSQLite.execute({
-      database: DB_NAME,
-      statements: 'PRAGMA foreign_keys = ON;',
-      transaction: false,
-    });
-
-    this.initialized = true;
+    throw lastError instanceof Error
+      ? lastError
+      : new Error('Unable to open offline database.');
   }
 
   async execute(sql: string): Promise<void> {
@@ -78,6 +128,18 @@ export class CapacitorSqliteDriver implements SqlDriver {
       database: DB_NAME,
       statements: sql,
       transaction: false,
+    });
+  }
+
+  async executeSet(statements: SqlBatchStatement[]): Promise<void> {
+    if (statements.length === 0) return;
+    await CapacitorSQLite.executeSet({
+      database: DB_NAME,
+      set: statements.map((s) => ({
+        statement: s.statement,
+        values: s.values ?? [],
+      })),
+      transaction: !this.inTx,
     });
   }
 
@@ -133,8 +195,11 @@ export class CapacitorSqliteDriver implements SqlDriver {
 
   async close(): Promise<void> {
     if (!this.initialized) return;
-    await this.flush();
-    await CapacitorSQLite.closeConnection({ database: DB_NAME });
+    await this.flush().catch(() => {});
+    await CapacitorSQLite.closeConnection({
+      database: DB_NAME,
+      readonly: false,
+    }).catch(() => {});
     this.initialized = false;
   }
 }

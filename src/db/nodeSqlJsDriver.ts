@@ -1,4 +1,4 @@
-import type { SqlDriver } from './sqlDriver';
+import type { SqlBatchStatement, SqlDriver } from './sqlDriver';
 
 /**
  * In-memory sql.js driver used strictly for Vitest repository & migration tests in Node.
@@ -20,6 +20,15 @@ export class SqlJsMemoryDriver implements SqlDriver {
 
   async execute(sql: string): Promise<void> {
     this.db.exec(sql);
+  }
+
+  async executeSet(statements: SqlBatchStatement[]): Promise<void> {
+    if (statements.length === 0) return;
+    await this.transaction(async () => {
+      for (const s of statements) {
+        await this.run(s.statement, s.values ?? []);
+      }
+    });
   }
 
   async run(sql: string, params: unknown[] = []): Promise<{ changes: number }> {
