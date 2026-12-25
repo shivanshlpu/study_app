@@ -85,8 +85,29 @@ jobs:
         if: steps.release_signing.outputs.enabled == 'true'
         env:
           KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
         run: |
-          echo "$KEYSTORE_B64" | base64 --decode > "${{ runner.temp }}/release.keystore"
+          CLEAN_B64="$(printf '%s' "$KEYSTORE_B64" | tr -d '[:space:]')"
+          if [ -z "$CLEAN_B64" ]; then
+            echo "::error::ANDROID_KEYSTORE_BASE64 is empty after trimming whitespace."
+            exit 1
+          fi
+          if ! printf '%s' "$CLEAN_B64" | grep -Eq '^[A-Za-z0-9+/=_-]+$'; then
+            echo "::error::ANDROID_KEYSTORE_BASE64 contains non-base64 characters (make sure you pasted the output of base64 -i ... | pbcopy, not the command itself)."
+            exit 1
+          fi
+          STD_B64="$(printf '%s' "$CLEAN_B64" | tr '_-' '/+')"
+          if ! printf '%s' "$STD_B64" | base64 -d > "${{ runner.temp }}/release.keystore"; then
+            echo "::error::Failed to base64-decode ANDROID_KEYSTORE_BASE64 (length=${#CLEAN_B64})."
+            exit 1
+          fi
+          KS_SIZE=$(wc -c < "${{ runner.temp }}/release.keystore")
+          echo "Decoded keystore size: ${KS_SIZE} bytes"
+          if ! keytool -list -keystore "${{ runner.temp }}/release.keystore" -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" >/dev/null; then
+            echo "::error::Decoded keystore failed keytool validation (check ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, and ANDROID_KEY_ALIAS)."
+            exit 1
+          fi
           echo "ANDROID_KEYSTORE_PATH=${{ runner.temp }}/release.keystore" >> "$GITHUB_ENV"
 
       - name: Build Debug APK
